@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_dependencies.dart';
 import '../../../athkar/presentation/screens/athkar_categories_screen.dart';
 import '../../../bookmarks/presentation/screens/library_screen.dart';
+import '../../../qibla/presentation/screens/qibla_screen.dart';
 import '../../../quran/presentation/models/reader_target.dart';
 import '../../../quran/presentation/screens/reader_screen.dart';
 import '../../../settings/domain/entities/reader_preferences.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
+import '../../../tasbih/presentation/screens/tasbih_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({
@@ -64,6 +66,18 @@ class HomeScreen extends StatelessWidget {
     await _openReader(context, target: target);
   }
 
+  void _openTasbih(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const TasbihScreen()));
+  }
+
+  void _openQibla(BuildContext context) {
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => const QiblaScreen()));
+  }
+
   void _openSettings(BuildContext context) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -113,6 +127,21 @@ class HomeScreen extends StatelessWidget {
                         ),
                       );
                     },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _HomeFeatureRow(
+                  first: _HomeFeatureCard(
+                    icon: Icons.explore_outlined,
+                    title: 'القبلة',
+                    subtitle: 'اتجاه الكعبة من موقعك',
+                    onTap: () => _openQibla(context),
+                  ),
+                  second: _HomeFeatureCard(
+                    icon: Icons.touch_app_outlined,
+                    title: 'التسبيح',
+                    subtitle: 'عداد تسبيح وأذكار',
+                    onTap: () => _openTasbih(context),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -367,10 +396,10 @@ class _SectionHeading extends StatelessWidget {
 }
 
 class _HomeFeatureRow extends StatelessWidget {
-  const _HomeFeatureRow({required this.first, required this.second});
+  const _HomeFeatureRow({required this.first, this.second});
 
   final Widget first;
-  final Widget second;
+  final Widget? second;
 
   @override
   Widget build(BuildContext context) {
@@ -379,8 +408,10 @@ class _HomeFeatureRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: first),
-          const SizedBox(width: 12),
-          Expanded(child: second),
+          if (second != null) ...[
+            const SizedBox(width: 12),
+            Expanded(child: second!),
+          ],
         ],
       ),
     );

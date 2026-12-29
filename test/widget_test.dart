@@ -18,11 +18,13 @@ import 'package:quran/features/quran/domain/entities/quran_entities.dart';
 import 'package:quran/features/quran/domain/repositories/quran_repository.dart';
 import 'package:quran/features/quran/presentation/models/reader_target.dart';
 import 'package:quran/features/quran/presentation/screens/index_screen.dart';
+import 'package:quran/features/qibla/presentation/screens/qibla_screen.dart';
 import 'package:quran/features/quran/presentation/widgets/ayah_actions_sheet.dart';
 import 'package:quran/features/reading_progress/domain/repositories/reading_progress_repository.dart';
 import 'package:quran/features/search/presentation/screens/search_screen.dart';
 import 'package:quran/features/settings/data/repositories/shared_preferences_settings_repository.dart';
 import 'package:quran/features/settings/domain/entities/reader_preferences.dart';
+import 'package:quran/features/tasbih/presentation/screens/tasbih_screen.dart';
 import 'package:quran/features/settings/presentation/screens/settings_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -64,8 +66,10 @@ void main() {
         expect(find.text('الرئيسية'), findsOneWidget);
         expect(find.text('المصحف'), findsOneWidget);
         expect(find.text('الأذكار'), findsOneWidget);
-        expect(find.text('المحفوظات'), findsOneWidget);
-        expect(find.text('الإعدادات'), findsOneWidget);
+        expect(find.text('الحديث'), findsNothing);
+        expect(find.text('حديث عشوائي'), findsNothing);
+        expect(find.text('القبلة'), findsOneWidget);
+        expect(find.text('التسبيح'), findsOneWidget);
         expect(find.text('متابعة القراءة'), findsOneWidget);
         expect(find.text('افتح المصحف'), findsOneWidget);
         expect(find.text('الأقسام'), findsOneWidget);
@@ -289,21 +293,25 @@ void main() {
       );
       await tester.pump();
 
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('المحفوظات'));
       await tester.pumpAndSettle();
       expect(find.text('العلامات المرجعية والملاحظات'), findsOneWidget);
 
       Navigator.of(tester.element(find.byType(LibraryScreen))).pop();
       await tester.pumpAndSettle();
-      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(find.byType(LibraryScreen), findsNothing);
 
+      await tester.drag(find.byType(ListView), const Offset(0, -200));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('الإعدادات'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
 
       Navigator.of(tester.element(find.byType(SettingsScreen))).pop();
       await tester.pumpAndSettle();
-      expect(find.text('الرئيسية'), findsOneWidget);
+      expect(find.byType(SettingsScreen), findsNothing);
     });
 
     testWidgets('opens athkar browsing from home', (tester) async {
@@ -353,6 +361,101 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('رواه البخاري'), findsOneWidget);
+    });
+
+    testWidgets('opens tasbih from home and increments the counter', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final progress = _FakeReadingProgressRepository(42);
+      final bookmarks = _FakeBookmarksRepository([]);
+      final notes = _FakeNotesRepository([]);
+      final dependencies = AppDependencies(
+        quranRepository: _FakeQuranRepository(),
+        bookmarksRepository: bookmarks,
+        notesRepository: notes,
+        readingProgressRepository: progress,
+        settingsRepository: SharedPreferencesSettingsRepository(
+          await SharedPreferences.getInstance(),
+        ),
+        athkarRepository: _FakeAthkarRepository(),
+      );
+      addTearDown(() async {
+        await dependencies.dispose();
+        await bookmarks.dispose();
+        await notes.dispose();
+      });
+
+      await tester.pumpWidget(
+        QuranApp(
+          dependencies: dependencies,
+          initialPreferences: const ReaderPreferences(),
+          initialPage: 42,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('التسبيح'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TasbihScreen), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const Key('tasbih_count'))).data,
+        '٠',
+      );
+
+      await tester.tap(find.byKey(const Key('tasbih_counter')));
+      await tester.pump();
+
+      expect(
+        tester.widget<Text>(find.byKey(const Key('tasbih_count'))).data,
+        '١',
+      );
+    });
+
+    testWidgets('opens the Qibla screen from home', (tester) async {
+      tester.view.physicalSize = const Size(420, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      SharedPreferences.setMockInitialValues({});
+      final bookmarks = _FakeBookmarksRepository([]);
+      final notes = _FakeNotesRepository([]);
+      final dependencies = AppDependencies(
+        quranRepository: _FakeQuranRepository(),
+        bookmarksRepository: bookmarks,
+        notesRepository: notes,
+        readingProgressRepository: _FakeReadingProgressRepository(42),
+        settingsRepository: SharedPreferencesSettingsRepository(
+          await SharedPreferences.getInstance(),
+        ),
+        athkarRepository: _FakeAthkarRepository(),
+      );
+      addTearDown(() async {
+        await dependencies.dispose();
+        await bookmarks.dispose();
+        await notes.dispose();
+      });
+
+      await tester.pumpWidget(
+        QuranApp(
+          dependencies: dependencies,
+          initialPreferences: const ReaderPreferences(),
+          initialPage: 42,
+        ),
+      );
+      await tester.pump();
+      await tester.tap(find.text('القبلة'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+
+      expect(find.byType(QiblaScreen), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'القبلة'), findsOneWidget);
     });
   });
 

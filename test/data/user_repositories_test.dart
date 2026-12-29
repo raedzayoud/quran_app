@@ -166,6 +166,104 @@ void main() {
       await upgradedBookmarks.savePageBookmark(7);
       expect(await upgradedBookmarks.isPageBookmarked(7), isTrue);
     });
+
+    test('upgrading version 3 drops tracker tables and keeps user data', () async {
+      final oldDatabase = NativeDatabase.memory(
+        setup: (db) {
+          db.execute('''
+            CREATE TABLE bookmarks (
+              surah INTEGER NOT NULL,
+              ayah INTEGER NOT NULL,
+              page INTEGER NOT NULL,
+              created_at INTEGER NOT NULL,
+              PRIMARY KEY (surah, ayah)
+            )
+          ''');
+          db.execute('''
+            CREATE TABLE page_bookmarks (
+              page INTEGER NOT NULL,
+              created_at INTEGER NOT NULL,
+              PRIMARY KEY (page)
+            )
+          ''');
+          db.execute('''
+            CREATE TABLE notes (
+              surah INTEGER NOT NULL,
+              ayah INTEGER NOT NULL,
+              page INTEGER NOT NULL,
+              body TEXT NOT NULL,
+              updated_at INTEGER NOT NULL,
+              PRIMARY KEY (surah, ayah)
+            )
+          ''');
+          db.execute('''
+            CREATE TABLE reading_progress (
+              id INTEGER NOT NULL DEFAULT 1,
+              page INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL,
+              PRIMARY KEY (id)
+            )
+          ''');
+          db.execute('''
+            CREATE TABLE reading_logs (
+              date_key TEXT NOT NULL,
+              pages INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL,
+              PRIMARY KEY (date_key)
+            )
+          ''');
+          db.execute('''
+            CREATE TABLE reading_goals (
+              id INTEGER NOT NULL DEFAULT 1,
+              daily_goal_pages INTEGER NOT NULL,
+              updated_at INTEGER NOT NULL,
+              PRIMARY KEY (id)
+            )
+          ''');
+          db.execute('INSERT INTO bookmarks VALUES (2, 255, 42, 1700000000)');
+          db.execute('INSERT INTO page_bookmarks VALUES (7, 1700000001)');
+          db.execute(
+            "INSERT INTO notes VALUES (2, 255, 42, 'آية الكرسي', 1700000000)",
+          );
+          db.execute('INSERT INTO reading_progress VALUES (1, 42, 1700000000)');
+          db.execute("INSERT INTO reading_logs VALUES ('2026-12-27', 3, 1700000000)");
+          db.execute('INSERT INTO reading_goals VALUES (1, 5, 1700000000)');
+          db.execute('PRAGMA user_version = 3');
+        },
+      );
+      await database.close();
+      final upgraded = AppDatabase(oldDatabase);
+      database = upgraded;
+
+      final upgradedBookmarks = DriftBookmarksRepository(UserDao(upgraded));
+      final upgradedNotes = DriftNotesRepository(UserDao(upgraded));
+      final upgradedProgress = DriftReadingProgressRepository(
+        UserDao(upgraded),
+      );
+
+      final savedBookmarks = await upgradedBookmarks.watchBookmarks().first;
+      expect(savedBookmarks.single.page, 42);
+      expect(savedBookmarks.single.surah, 2);
+      expect(
+        (await upgradedBookmarks.watchPageBookmarks().first).single.page,
+        7,
+      );
+      expect((await upgradedNotes.findNote(2, 255))?.body, 'آية الكرسي');
+      expect(await upgradedProgress.loadLastPage(), 42);
+
+      final trackerTables = await upgraded
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name IN ('reading_logs', 'reading_goals')",
+          )
+          .get();
+      expect(trackerTables, isEmpty);
+
+      await upgradedBookmarks.savePageBookmark(8);
+      expect(await upgradedBookmarks.isPageBookmarked(8), isTrue);
+      await upgradedProgress.saveLastPage(43);
+      expect(await upgradedProgress.loadLastPage(), 43);
+    });
   });
 
   group('SharedPreferencesSettingsRepository', () {

@@ -51,7 +51,6 @@ class ReadingProgress extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
-
 @DriftDatabase(tables: [Bookmarks, PageBookmarks, Notes, ReadingProgress])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -59,7 +58,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'quran_user'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -68,6 +67,10 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(pageBookmarks);
         await m.createIndex(pageBookmarksCreatedAt);
+      }
+      if (from == 3) {
+        await customStatement('DROP TABLE IF EXISTS reading_logs');
+        await customStatement('DROP TABLE IF EXISTS reading_goals');
       }
     },
   );

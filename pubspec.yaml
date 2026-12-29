@@ -43,6 +43,9 @@ dependencies:
   drift_flutter: ^0.2.8
   path_provider: ^2.1.6
   shared_preferences: ^2.5.5
+  geolocator: ^14.0.2
+  flutter_compass_plus: ^1.0.3
+  qibla_math: ^0.1.0
 
 dev_dependencies:
   flutter_test:

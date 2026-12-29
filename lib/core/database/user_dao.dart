@@ -4,7 +4,9 @@ import 'app_database.dart';
 
 part 'user_dao.g.dart';
 
-@DriftAccessor(tables: [Bookmarks, PageBookmarks, Notes, ReadingProgress])
+@DriftAccessor(
+  tables: [Bookmarks, PageBookmarks, Notes, ReadingProgress],
+)
 class UserDao extends DatabaseAccessor<AppDatabase> with _$UserDaoMixin {
   UserDao(super.db);
 
