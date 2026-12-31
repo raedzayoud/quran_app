@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/utils/arabic_digits.dart';
-
 const _tasbihPhrases = [
   'سبحان الله',
   'الحمد لله',
@@ -128,8 +126,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
             Center(
               child: Semantics(
                 button: true,
-                label:
-                    'عداد التسبيح، ${toArabicIndicDigits(_count)} من ${toArabicIndicDigits(_target)}',
+                label: 'عداد التسبيح، $_count من $_target',
                 hint: 'اضغط لزيادة العداد',
                 child: Material(
                   color: colorScheme.primary.withValues(alpha: 0.08),
@@ -162,7 +159,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                toArabicIndicDigits(_count),
+                                '$_count',
                                 key: const Key('tasbih_count'),
                                 style: theme.textTheme.displayLarge?.copyWith(
                                   fontWeight: FontWeight.w800,
@@ -172,7 +169,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                'من ${toArabicIndicDigits(_target)}',
+                                'من $_target',
                                 key: const Key('tasbih_target_label'),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
@@ -231,7 +228,7 @@ class _TasbihScreenState extends State<TasbihScreen> {
                 for (final target in _tasbihTargets)
                   ChoiceChip(
                     key: Key('tasbih_target_$target'),
-                    label: Text(toArabicIndicDigits(target)),
+                    label: Text('$target'),
                     selected: target == _target,
                     showCheckmark: false,
                     onSelected: (_) => _selectTarget(target),

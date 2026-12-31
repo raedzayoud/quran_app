@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/status_view.dart';
 import '../../../bookmarks/domain/entities/bookmark.dart';
 import '../../../bookmarks/domain/entities/page_bookmark.dart';
@@ -12,14 +11,12 @@ import '../../../quran/domain/repositories/quran_repository.dart';
 import '../../../quran/presentation/models/reader_target.dart';
 
 String _ayahReference(int surah, int ayah, String? surahName) {
-  final surahLabel = surahName == null
-      ? 'سورة ${toArabicIndicDigits(surah)}'
-      : 'سورة $surahName';
-  return '$surahLabel · آية ${toArabicIndicDigits(ayah)}';
+  final surahLabel = surahName == null ? 'سورة $surah' : 'سورة $surahName';
+  return '$surahLabel · آية $ayah';
 }
 
 String _pageReference(int page, List<SurahInfo> surahs) {
-  final pageLabel = 'الصفحة ${toArabicIndicDigits(page)}';
+  final pageLabel = 'الصفحة $page';
   if (surahs.isEmpty) return pageLabel;
   final prefix = surahs.length == 1 ? 'سورة' : 'سور';
   final names = surahs.map((surah) => surah.nameArabic).join('، ');
@@ -465,7 +462,7 @@ class _LibraryTile extends StatelessWidget {
                       if (showPage) ...[
                         const SizedBox(height: 2),
                         Text(
-                          'الصفحة ${toArabicIndicDigits(page)}',
+                          'الصفحة $page',
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),

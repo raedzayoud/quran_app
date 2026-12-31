@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/status_view.dart';
 import '../../../quran/domain/entities/quran_entities.dart';
 import '../../../quran/domain/repositories/quran_repository.dart';
@@ -183,7 +182,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
-                    'ابحث في النص العربي لجميع الآيات البالغ عددها ٦٢٣٦ آية. يتم تجاهل التشكيل واختلافات الحروف الشائعة.',
+                    'ابحث في النص العربي لجميع الآيات البالغ عددها 6236 آية. يتم تجاهل التشكيل واختلافات الحروف الشائعة.',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       height: 1.4,
@@ -231,7 +230,7 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    final resultCount = toArabicIndicDigits(_results.length);
+    final resultCount = _results.length;
 
     return Column(
       children: [
@@ -309,7 +308,7 @@ class _SearchResultTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      '${toArabicIndicDigits(ayah.surah)}:${toArabicIndicDigits(ayah.ayah)}',
+                      '${ayah.surah}:${ayah.ayah}',
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: colorScheme.primary,
                         fontWeight: FontWeight.w700,
@@ -318,7 +317,7 @@ class _SearchResultTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 9),
                   Text(
-                    'الصفحة ${toArabicIndicDigits(ayah.firstPage)}',
+                    'الصفحة ${ayah.firstPage}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: mutedInk,
                     ),

@@ -25,7 +25,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>يُستخدم موقعك لحساب اتجاه القبلة نحو الكعبة. لا يُحفظ الموقع ولا يُرسل.</string>
+	<string>يُستخدم موقعك لتحديد اتجاه القبلة وحساب مواقيت الصلاة. لا يُرسل موقعك إلى أي جهة.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

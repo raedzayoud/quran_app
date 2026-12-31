@@ -10,6 +10,8 @@ import '../features/notes/data/repositories/drift_notes_repository.dart';
 import '../features/notes/domain/repositories/notes_repository.dart';
 import '../features/quran/data/repositories/drift_quran_repository.dart';
 import '../features/quran/domain/repositories/quran_repository.dart';
+import '../features/prayer_times/data/repositories/shared_preferences_prayer_settings_repository.dart';
+import '../features/prayer_times/domain/repositories/prayer_settings_repository.dart';
 import '../features/reading_progress/data/repositories/drift_reading_progress_repository.dart';
 import '../features/reading_progress/domain/repositories/reading_progress_repository.dart';
 import '../features/settings/data/repositories/shared_preferences_settings_repository.dart';
@@ -24,6 +26,7 @@ class AppDependencies {
     required this.notesRepository,
     required this.readingProgressRepository,
     required this.settingsRepository,
+    this.prayerSettingsRepository,
     Future<void> Function()? onDispose,
   }) : _onDispose = onDispose;
 
@@ -33,6 +36,7 @@ class AppDependencies {
   final NotesRepository notesRepository;
   final ReadingProgressRepository readingProgressRepository;
   final SettingsRepository settingsRepository;
+  final PrayerSettingsRepository? prayerSettingsRepository;
   final Future<void> Function()? _onDispose;
   bool _disposed = false;
 
@@ -57,6 +61,8 @@ class AppDependencies {
         notesRepository: DriftNotesRepository(userDao),
         readingProgressRepository: DriftReadingProgressRepository(userDao),
         settingsRepository: SharedPreferencesSettingsRepository(preferences),
+        prayerSettingsRepository:
+            SharedPreferencesPrayerSettingsRepository(preferences),
         onDispose: () async {
           try {
             await appDatabase.close();

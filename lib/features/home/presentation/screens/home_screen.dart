@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/app_dependencies.dart';
 import '../../../athkar/presentation/screens/athkar_categories_screen.dart';
 import '../../../bookmarks/presentation/screens/library_screen.dart';
+import '../../../prayer_times/presentation/prayer_times_controller.dart';
+import '../../../prayer_times/presentation/screens/prayer_times_screen.dart';
 import '../../../qibla/presentation/screens/qibla_screen.dart';
 import '../../../quran/presentation/models/reader_target.dart';
 import '../../../quran/presentation/screens/reader_screen.dart';
@@ -19,12 +21,14 @@ class HomeScreen extends StatelessWidget {
     required this.preferences,
     required this.initialPage,
     required this.onPreferencesChanged,
+    this.prayerController,
   });
 
   final AppDependencies dependencies;
   final ReaderPreferences preferences;
   final int initialPage;
   final Future<void> Function(ReaderPreferences) onPreferencesChanged;
+  final PrayerTimesController? prayerController;
 
   Future<void> _openReader(BuildContext context, {ReaderTarget? target}) async {
     var page = target?.page ?? initialPage;
@@ -78,6 +82,16 @@ class HomeScreen extends StatelessWidget {
     ).push<void>(MaterialPageRoute(builder: (_) => const QiblaScreen()));
   }
 
+  void _openPrayerTimes(BuildContext context) {
+    final controller = prayerController;
+    if (controller == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => PrayerTimesScreen(controller: controller),
+      ),
+    );
+  }
+
   void _openSettings(BuildContext context) {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -104,6 +118,17 @@ class HomeScreen extends StatelessWidget {
                 const _HomeHeader(),
                 const SizedBox(height: 22),
                 _ContinueReadingCard(onTap: () => _openReader(context)),
+                if (prayerController != null) ...[
+                  const SizedBox(height: 14),
+                  _HomeFeatureRow(
+                    first: _HomeFeatureCard(
+                      icon: Icons.schedule_rounded,
+                      title: 'مواقيت الصلاة',
+                      subtitle: 'الأوقات والأذان دون اتصال',
+                      onTap: () => _openPrayerTimes(context),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 26),
                 const _SectionHeading(),
                 const SizedBox(height: 12),

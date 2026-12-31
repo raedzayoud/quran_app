@@ -3,24 +3,25 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:qibla_math/qibla_math.dart';
-import 'package:quran/core/utils/arabic_digits.dart';
+import 'package:quran/core/location/device_location_service.dart';
+import 'package:quran/features/qibla/domain/qibla_orientation.dart';
 import 'package:quran/features/qibla/domain/qibla_services.dart';
 import 'package:quran/features/qibla/presentation/screens/qibla_screen.dart';
 
-const _cairo = QiblaLocation(latitude: 30.0444, longitude: 31.2357);
-const _anchorage = QiblaLocation(latitude: 61.2181, longitude: -149.9003);
-const _arctic = QiblaLocation(latitude: 86.5, longitude: 164);
+const _cairo = DeviceLocation(latitude: 30.0444, longitude: 31.2357);
+const _anchorage = DeviceLocation(latitude: 61.2181, longitude: -149.9003);
+const _arctic = DeviceLocation(latitude: 86.5, longitude: 164);
 
-class _FakeQiblaLocationService implements QiblaLocationService {
+class _FakeQiblaLocationService implements DeviceLocationService {
   _FakeQiblaLocationService(this.handler);
 
-  Future<QiblaLocation> Function() handler;
+  Future<DeviceLocation> Function() handler;
   int loadCalls = 0;
   int openAppSettingsCalls = 0;
   int openLocationSettingsCalls = 0;
 
   @override
-  Future<QiblaLocation> loadLocation() {
+  Future<DeviceLocation> loadLocation() {
     loadCalls++;
     return handler();
   }
@@ -103,9 +104,14 @@ Future<void> _emit(
   _FakeQiblaCompassService compass,
   double heading, {
   bool needsCalibration = false,
+  double? accuracy,
 }) async {
   compass.controller.add(
-    QiblaCompassReading(heading: heading, needsCalibration: needsCalibration),
+    QiblaCompassReading(
+      heading: heading,
+      needsCalibration: needsCalibration,
+      accuracy: accuracy,
+    ),
   );
   await tester.pump();
   await tester.pump();
@@ -117,7 +123,7 @@ double _needleTurns(WidgetTester tester) {
       .turns;
 }
 
-_FakeQiblaLocationService _fixedLocation(QiblaLocation location) {
+_FakeQiblaLocationService _fixedLocation(DeviceLocation location) {
   return _FakeQiblaLocationService(() async => location);
 }
 
@@ -126,7 +132,7 @@ void main() {
     testWidgets(
       'shows loading, then bearing, instruction, and needle rotation',
       (tester) async {
-        final locationCompleter = Completer<QiblaLocation>();
+        final locationCompleter = Completer<DeviceLocation>();
         final location = _FakeQiblaLocationService(
           () => locationCompleter.future,
         );
@@ -142,10 +148,10 @@ void main() {
 
         await _emit(tester, compass, 0);
 
-        final bearing = qiblaBearing(_cairo.latitude, _cairo.longitude);
+        final bearing = preciseQiblaBearing(_cairo.latitude, _cairo.longitude);
         expect(
           tester.widget<Text>(find.byKey(const Key('qibla_bearing'))).data,
-          '${toArabicIndicDigits(bearing.round())}°',
+          '${bearing.round()}°',
         );
         expect(
           _needleTurns(tester) * 360,
@@ -164,11 +170,32 @@ void main() {
       final compass = _FakeQiblaCompassService();
       await _waitForCompass(tester, location, compass);
 
-      final bearing = qiblaBearing(_cairo.latitude, _cairo.longitude);
+      final bearing = preciseQiblaBearing(_cairo.latitude, _cairo.longitude);
       await _emit(tester, compass, bearing);
 
       expect(find.text('أنت تواجه القبلة'), findsOneWidget);
       expect(find.textContaining('أدر الهاتف'), findsNothing);
+      expect(find.text('دقة البوصلة: غير معروفة'), findsOneWidget);
+    });
+
+    testWidgets('withholds alignment when compass accuracy is poor', (
+      tester,
+    ) async {
+      final compass = _FakeQiblaCompassService();
+      await _waitForCompass(tester, _fixedLocation(_cairo), compass);
+      final bearing = preciseQiblaBearing(_cairo.latitude, _cairo.longitude);
+
+      await _emit(tester, compass, bearing, accuracy: 30);
+      expect(find.text('دقة البوصلة منخفضة: ±30°'), findsOneWidget);
+      expect(
+        find.text('البوصلة تشير نحو القبلة، لكن دقتها منخفضة'),
+        findsOneWidget,
+      );
+      expect(find.text('أنت تواجه القبلة'), findsNothing);
+
+      await _emit(tester, compass, bearing, accuracy: 8);
+      expect(find.text('دقة البوصلة التقريبية: ±8°'), findsOneWidget);
+      expect(find.text('أنت تواجه القبلة'), findsOneWidget);
     });
 
     testWidgets('corrects magnetic heading to true north for Android', (
@@ -178,7 +205,10 @@ void main() {
       final compass = _FakeQiblaCompassService(headingIsTrueNorth: false);
       await _waitForCompass(tester, location, compass);
 
-      final bearing = qiblaBearing(_anchorage.latitude, _anchorage.longitude);
+      final bearing = preciseQiblaBearing(
+        _anchorage.latitude,
+        _anchorage.longitude,
+      );
       final field = WorldMagneticModel.wmm2025.calculate(
         latitude: _anchorage.latitude,
         longitude: _anchorage.longitude,
@@ -204,7 +234,7 @@ void main() {
     });
 
     testWidgets('crosses north without spinning backwards', (tester) async {
-      const northLocation = QiblaLocation(
+      const northLocation = DeviceLocation(
         latitude: 10,
         longitude: kaabaLongitude,
       );
@@ -233,12 +263,12 @@ void main() {
 
       await _emit(tester, compass, 0, needsCalibration: true);
       expect(
-        find.text('حرّك الهاتف على شكل ٨ لمعايرة البوصلة.'),
+        find.text('حرّك الهاتف على شكل 8 لمعايرة البوصلة.'),
         findsOneWidget,
       );
 
       await _emit(tester, compass, 0);
-      expect(find.text('حرّك الهاتف على شكل ٨ لمعايرة البوصلة.'), findsNothing);
+      expect(find.text('حرّك الهاتف على شكل 8 لمعايرة البوصلة.'), findsNothing);
     });
 
     testWidgets('warns when the compass is unreliable near the pole', (
@@ -254,7 +284,11 @@ void main() {
 
       final compass = _FakeQiblaCompassService();
       await _waitForCompass(tester, _fixedLocation(_arctic), compass);
-      await _emit(tester, compass, 0);
+      await _emit(
+        tester,
+        compass,
+        preciseQiblaBearing(_arctic.latitude, _arctic.longitude),
+      );
 
       expect(
         find.byKey(const Key('qibla_reliability_warning')),
@@ -262,6 +296,11 @@ void main() {
       );
       expect(
         find.text('البوصلة غير موثوقة في هذه المنطقة القريبة من القطب.'),
+        findsOneWidget,
+      );
+      expect(find.text('أنت تواجه القبلة'), findsNothing);
+      expect(
+        find.textContaining('تعذّر الاعتماد على البوصلة هنا'),
         findsOneWidget,
       );
     });
@@ -273,8 +312,8 @@ void main() {
         final location = _FakeQiblaLocationService(() async {
           calls++;
           if (calls == 1) {
-            throw const QiblaLocationException(
-              QiblaLocationFailure.serviceDisabled,
+            throw const DeviceLocationException(
+              LocationFailure.serviceDisabled,
             );
           }
           return _cairo;
@@ -301,12 +340,10 @@ void main() {
       final location = _FakeQiblaLocationService(() async {
         calls++;
         if (calls == 1) {
-          throw const QiblaLocationException(
-            QiblaLocationFailure.permissionDenied,
-          );
+          throw const DeviceLocationException(LocationFailure.permissionDenied);
         }
         if (calls == 2) {
-          throw const QiblaLocationException(QiblaLocationFailure.unavailable);
+          throw const DeviceLocationException(LocationFailure.unavailable);
         }
         return _cairo;
       });
@@ -330,8 +367,8 @@ void main() {
       tester,
     ) async {
       final location = _FakeQiblaLocationService(
-        () async => throw const QiblaLocationException(
-          QiblaLocationFailure.permissionDeniedForever,
+        () async => throw const DeviceLocationException(
+          LocationFailure.permissionDeniedForever,
         ),
       );
       final compass = _FakeQiblaCompassService();

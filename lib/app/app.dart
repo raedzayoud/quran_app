@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../features/home/presentation/screens/home_screen.dart';
+import '../features/prayer_times/presentation/prayer_times_controller.dart';
 import '../features/settings/domain/entities/reader_preferences.dart';
 import '../features/welcome/presentation/screens/welcome_screen.dart';
 import 'app_dependencies.dart';
@@ -16,30 +17,64 @@ class QuranApp extends StatefulWidget {
     required this.initialPreferences,
     required this.initialPage,
     this.showWelcome = false,
+    this.prayerController,
   });
 
   final AppDependencies dependencies;
   final ReaderPreferences initialPreferences;
   final int initialPage;
   final bool showWelcome;
+  final PrayerTimesController? prayerController;
 
   @override
   State<QuranApp> createState() => _QuranAppState();
 }
 
-class _QuranAppState extends State<QuranApp> {
+class _QuranAppState extends State<QuranApp> with WidgetsBindingObserver {
   late ReaderPreferences _preferences;
   late bool _showWelcome;
+  PrayerTimesController? _prayerController;
+  bool _ownsPrayerController = false;
 
   @override
   void initState() {
     super.initState();
     _preferences = widget.initialPreferences;
     _showWelcome = widget.showWelcome;
+    final prayerRepository = widget.dependencies.prayerSettingsRepository;
+    if (widget.prayerController != null) {
+      _prayerController = widget.prayerController;
+    } else if (prayerRepository != null) {
+      _prayerController = PrayerTimesController.device(
+        settingsRepository: prayerRepository,
+      );
+      _ownsPrayerController = true;
+    }
+    if (_prayerController != null) {
+      WidgetsBinding.instance.addObserver(this);
+      unawaited(_prayerController!.initialize());
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _prayerController;
+    if (controller == null) return;
+    if (state == AppLifecycleState.resumed) {
+      controller.setAppForeground(true);
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      controller.setAppForeground(false);
+    }
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (_ownsPrayerController) {
+      _prayerController?.dispose();
+    }
     unawaited(
       widget.dependencies.dispose().catchError((
         Object error,
@@ -101,6 +136,7 @@ class _QuranAppState extends State<QuranApp> {
               preferences: _preferences,
               initialPage: widget.initialPage,
               onPreferencesChanged: _applyPreferences,
+              prayerController: _prayerController,
             ),
     );
   }

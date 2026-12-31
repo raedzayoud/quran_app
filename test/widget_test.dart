@@ -406,7 +406,7 @@ void main() {
       expect(find.byType(TasbihScreen), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const Key('tasbih_count'))).data,
-        '٠',
+        '0',
       );
 
       await tester.tap(find.byKey(const Key('tasbih_counter')));
@@ -414,7 +414,7 @@ void main() {
 
       expect(
         tester.widget<Text>(find.byKey(const Key('tasbih_count'))).data,
-        '١',
+        '1',
       );
     });
 
@@ -505,11 +505,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pump();
       expect(repository.searchQueries, ['الرحمن']);
-      expect(find.text('عدد النتائج: ٢'), findsOneWidget);
-      expect(find.text('١:١'), findsOneWidget);
-      expect(find.text('٢:٢٥٥'), findsOneWidget);
+      expect(find.text('عدد النتائج: 2'), findsOneWidget);
+      expect(find.text('1:1'), findsOneWidget);
+      expect(find.text('2:255'), findsOneWidget);
 
-      await tester.tap(find.text('٢:٢٥٥'));
+      await tester.tap(find.text('2:255'));
       await tester.pumpAndSettle();
       final target = await result;
       expect(target, isNotNull);
@@ -534,13 +534,13 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('تعذر إكمال البحث'), findsNothing);
-      expect(find.text('عدد النتائج: ١'), findsOneWidget);
-      expect(find.text('١:١'), findsOneWidget);
+      expect(find.text('عدد النتائج: 1'), findsOneWidget);
+      expect(find.text('1:1'), findsOneWidget);
 
       await tester.tap(find.byTooltip('مسح البحث'));
       await tester.pump();
       expect(find.text('ابحث في القرآن'), findsOneWidget);
-      expect(find.text('١:١'), findsNothing);
+      expect(find.text('1:1'), findsNothing);
 
       Navigator.of(tester.element(find.byType(SearchScreen))).pop();
       await tester.pumpAndSettle();
@@ -577,11 +577,11 @@ void main() {
 
       var result = host.open<int>();
       await tester.pumpAndSettle();
-      expect(find.text('سورة ١'), findsOneWidget);
-      expect(find.text('سورة ٢'), findsOneWidget);
+      expect(find.text('سورة 1'), findsOneWidget);
+      expect(find.text('سورة 2'), findsOneWidget);
       expect(find.text('الفَاتِحَةِ'), findsOneWidget);
-      expect(find.text('آياتها ٢٨٦'), findsOneWidget);
-      expect(find.text('الصفحة ٢'), findsOneWidget);
+      expect(find.text('آياتها 286'), findsOneWidget);
+      expect(find.text('الصفحة 2'), findsOneWidget);
 
       await tester.tap(find.byTooltip('الانتقال إلى صفحة'));
       await tester.pumpAndSettle();
@@ -626,7 +626,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.text('تعذر تحميل فهرس السور'), findsNothing);
-      expect(find.text('سورة ١'), findsOneWidget);
+      expect(find.text('سورة 1'), findsOneWidget);
     });
   });
 
@@ -726,7 +726,7 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.text('طبعة ١٤٢١هـ'));
+      await tester.tap(find.text('طبعة 1421هـ'));
       await tester.pump();
       await tester.pump();
       expect(saved.last.edition, MushafEdition.modern);
@@ -787,10 +787,10 @@ void main() {
       var result = host.open<ReaderTarget>();
       await tester.pumpAndSettle();
       expect(find.text('العلامات المرجعية والملاحظات'), findsOneWidget);
-      expect(find.text('سورة الفَاتِحَةِ · آية ١'), findsOneWidget);
-      expect(find.text('الصفحة ١'), findsOneWidget);
+      expect(find.text('سورة الفَاتِحَةِ · آية 1'), findsOneWidget);
+      expect(find.text('الصفحة 1'), findsOneWidget);
 
-      await tester.tap(find.text('سورة الفَاتِحَةِ · آية ١'));
+      await tester.tap(find.text('سورة الفَاتِحَةِ · آية 1'));
       await tester.pumpAndSettle();
       var target = await result;
       expect(target?.page, 1);
@@ -806,7 +806,7 @@ void main() {
       await tester.tap(find.text('الملاحظات'));
       await tester.pumpAndSettle();
       expect(find.text('تدبر'), findsOneWidget);
-      expect(find.text('الصفحة ٣'), findsOneWidget);
+      expect(find.text('الصفحة 3'), findsOneWidget);
 
       await tester.tap(find.text('تدبر'));
       await tester.pumpAndSettle();
@@ -865,16 +865,16 @@ void main() {
 
         var result = host.open<ReaderTarget>();
         await tester.pumpAndSettle();
-        expect(find.text('سورة البَقَرَةِ · الصفحة ٤٢'), findsOneWidget);
-        expect(find.text('سورة البَقَرَةِ · الصفحة ٥'), findsOneWidget);
+        expect(find.text('سورة البَقَرَةِ · الصفحة 42'), findsOneWidget);
+        expect(find.text('سورة البَقَرَةِ · الصفحة 5'), findsOneWidget);
         expect(
-          tester.getTopLeft(find.text('سورة البَقَرَةِ · الصفحة ٤٢')).dy,
+          tester.getTopLeft(find.text('سورة البَقَرَةِ · الصفحة 42')).dy,
           lessThan(
-            tester.getTopLeft(find.text('سورة البَقَرَةِ · الصفحة ٥')).dy,
+            tester.getTopLeft(find.text('سورة البَقَرَةِ · الصفحة 5')).dy,
           ),
         );
 
-        await tester.tap(find.text('سورة البَقَرَةِ · الصفحة ٤٢'));
+        await tester.tap(find.text('سورة البَقَرَةِ · الصفحة 42'));
         await tester.pumpAndSettle();
         var target = await result;
         expect(target?.page, 42);
@@ -885,8 +885,8 @@ void main() {
         await tester.tap(find.byTooltip('حذف علامة الصفحة').first);
         await tester.pumpAndSettle();
         expect(bookmarks.removedPages, [42]);
-        expect(find.text('سورة البَقَرَةِ · الصفحة ٤٢'), findsNothing);
-        expect(find.text('سورة البَقَرَةِ · الصفحة ٥'), findsOneWidget);
+        expect(find.text('سورة البَقَرَةِ · الصفحة 42'), findsNothing);
+        expect(find.text('سورة البَقَرَةِ · الصفحة 5'), findsOneWidget);
 
         await tester.tap(find.byTooltip('حذف علامة الصفحة'));
         await tester.pumpAndSettle();
@@ -946,7 +946,7 @@ void main() {
       host.open<ReaderTarget>();
       await tester.pumpAndSettle();
       expect(
-        find.text('سور الإخلاص، الفلق، الناس · الصفحة ٦٠٤'),
+        find.text('سور الإخلاص، الفلق، الناس · الصفحة 604'),
         findsOneWidget,
       );
     });

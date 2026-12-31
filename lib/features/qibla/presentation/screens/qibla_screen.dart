@@ -4,22 +4,21 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:qibla_math/qibla_math.dart';
 
-import '../../../../core/utils/arabic_digits.dart';
+import '../../../../core/location/device_location_service.dart';
 import '../../../../shared/widgets/status_view.dart';
 import '../widgets/qibla_compass_dial.dart';
 import '../../data/device_qibla_services.dart';
+import '../../domain/qibla_orientation.dart';
 import '../../domain/qibla_services.dart';
-
-const _alignmentToleranceDegrees = 3.0;
 
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({
     super.key,
-    this.locationService = const GeolocatorQiblaLocationService(),
+    this.locationService = const GeolocatorDeviceLocationService(),
     this.compassService = const FlutterQiblaCompassService(),
   });
 
-  final QiblaLocationService locationService;
+  final DeviceLocationService locationService;
   final QiblaCompassService compassService;
 
   @override
@@ -27,16 +26,19 @@ class QiblaScreen extends StatefulWidget {
 }
 
 class _QiblaScreenState extends State<QiblaScreen> {
-  final CircularEma _headingEma = CircularEma(alpha: 0.25);
+  final AdaptiveQiblaHeadingFilter _headingFilter =
+      AdaptiveQiblaHeadingFilter();
   StreamSubscription<QiblaCompassReading>? _subscription;
 
   bool _loading = true;
   bool _headingReady = false;
   bool _compassUnavailable = false;
   bool _needsCalibration = false;
-  QiblaLocationFailure? _locationFailure;
+  bool _aligned = false;
+  LocationFailure? _locationFailure;
   double? _bearing;
   double? _declination;
+  double? _accuracy;
   CompassReliability? _reliability;
   double _needleAngle = 0;
   double _qiblaOffset = 0;
@@ -64,20 +66,25 @@ class _QiblaScreenState extends State<QiblaScreen> {
       _headingReady = false;
       _compassUnavailable = false;
       _needsCalibration = false;
+      _aligned = false;
       _locationFailure = null;
       _bearing = null;
       _declination = null;
+      _accuracy = null;
       _reliability = null;
       _needleAngle = 0;
       _qiblaOffset = 0;
-      _headingEma.reset();
+      _headingFilter.reset();
     });
 
     try {
       final location = await widget.locationService.loadLocation();
       if (!mounted) return;
 
-      final bearing = qiblaBearing(location.latitude, location.longitude);
+      final bearing = preciseQiblaBearing(
+        location.latitude,
+        location.longitude,
+      );
       // shortcut: WMM2025 is valid 2025-2030; outside that range declination is extrapolated.
       final field = WorldMagneticModel.wmm2025.calculate(
         latitude: location.latitude,
@@ -109,7 +116,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
         _onReading,
         onError: (_) => _markCompassUnavailable(),
       );
-    } on QiblaLocationException catch (error) {
+    } on DeviceLocationException catch (error) {
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -119,7 +126,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _locationFailure = QiblaLocationFailure.unavailable;
+        _locationFailure = LocationFailure.unavailable;
       });
     }
   }
@@ -131,14 +138,23 @@ class _QiblaScreenState extends State<QiblaScreen> {
       _markCompassUnavailable();
       return;
     }
+    if (!heading.isFinite) return;
     final bearing = _bearing;
     final declination = _declination;
     if (bearing == null || declination == null) return;
 
+    final rawAccuracy = reading.accuracy;
+    final accuracy =
+        rawAccuracy != null && rawAccuracy.isFinite && rawAccuracy >= 0
+        ? rawAccuracy
+        : null;
     final trueHeading = widget.compassService.headingIsTrueNorth
         ? normalizeDegrees(heading)
         : trueHeadingFromMagnetic(heading, declination);
-    final smoothedHeading = _headingEma.add(trueHeading);
+    final smoothedHeading = _headingFilter.add(
+      degrees: trueHeading,
+      accuracy: accuracy,
+    );
     final targetAngle = qiblaNeedleAngle(
       trueHeading: smoothedHeading,
       qiblaBearing: bearing,
@@ -159,7 +175,14 @@ class _QiblaScreenState extends State<QiblaScreen> {
         );
       }
       _qiblaOffset = offset;
+      _accuracy = accuracy;
       _needsCalibration = reading.needsCalibration;
+      _aligned = isQiblaAligned(
+        qiblaOffsetDegrees: offset,
+        wasAligned: _aligned,
+        compassReliable: _reliability != CompassReliability.unreliable,
+        accuracyDegrees: accuracy,
+      );
     });
   }
 
@@ -216,9 +239,9 @@ class _QiblaScreenState extends State<QiblaScreen> {
     return _compassView(context, bearing);
   }
 
-  Widget _failureView(BuildContext context, QiblaLocationFailure failure) {
+  Widget _failureView(BuildContext context, LocationFailure failure) {
     return switch (failure) {
-      QiblaLocationFailure.serviceDisabled => StatusView(
+      LocationFailure.serviceDisabled => StatusView(
         icon: Icons.location_off_outlined,
         title: 'خدمات الموقع غير مفعّلة',
         message: 'فعّل خدمات الموقع من إعدادات الجهاز ثم أعد المحاولة.',
@@ -228,14 +251,14 @@ class _QiblaScreenState extends State<QiblaScreen> {
           _openSettingsAndRetry(widget.locationService.openLocationSettings);
         },
       ),
-      QiblaLocationFailure.permissionDenied => StatusView(
+      LocationFailure.permissionDenied => StatusView(
         icon: Icons.my_location_rounded,
         title: 'لم يُمنح إذن الموقع',
         message: 'نحتاج إذن الموقع لحساب اتجاه القبلة من مكانك دون حفظه.',
         actionLabel: 'إعادة المحاولة',
         onAction: _load,
       ),
-      QiblaLocationFailure.permissionDeniedForever => StatusView(
+      LocationFailure.permissionDeniedForever => StatusView(
         icon: Icons.location_disabled_rounded,
         title: 'إذن الموقع مرفوض نهائيًا',
         message: 'افتح إعدادات التطبيق ومنح إذن الموقع ثم أعد المحاولة.',
@@ -245,7 +268,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
           _openSettingsAndRetry(widget.locationService.openAppSettings);
         },
       ),
-      QiblaLocationFailure.unavailable => StatusView(
+      LocationFailure.unavailable => StatusView(
         icon: Icons.location_searching_rounded,
         title: 'تعذّر تحديد موقعك',
         message: 'تحقق من تشغيل GPS وتوفر الإشارة ثم حاول مرة أخرى.',
@@ -259,11 +282,21 @@ class _QiblaScreenState extends State<QiblaScreen> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final reliability = _reliability;
-    final aligned = _qiblaOffset.abs() <= _alignmentToleranceDegrees;
-    final direction = _qiblaOffset > 0 ? 'إلى اليمين' : 'إلى اليسار';
+    final aligned = _aligned;
+    final accuracy = _accuracy;
+    final poorAccuracy =
+        accuracy != null && accuracy > qiblaAlignmentAccuracyLimitDegrees;
+    final unreliable = reliability == CompassReliability.unreliable;
+    final direction = _qiblaOffset >= 0 ? 'إلى اليمين' : 'إلى اليسار';
+    final offsetText =
+        'القبلة على بعد ${_qiblaOffset.abs().round()}° $direction';
     final instruction = aligned
         ? 'أنت تواجه القبلة'
-        : 'أدر الهاتف ${toArabicIndicDigits(_qiblaOffset.abs().round())}° $direction';
+        : unreliable
+        ? 'تعذّر الاعتماد على البوصلة هنا؛ استخدم الاتجاه الرقمي من الشمال'
+        : poorAccuracy && _qiblaOffset.abs() <= qiblaAlignmentEnterDegrees
+        ? 'البوصلة تشير نحو القبلة، لكن دقتها منخفضة'
+        : 'أدر الهاتف ${_qiblaOffset.abs().round()}° $direction';
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -300,7 +333,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '${toArabicIndicDigits(bearing.round() % 360)}°',
+                        '${bearing.round() % 360}°',
                         key: const Key('qibla_bearing'),
                         style: theme.textTheme.displaySmall?.copyWith(
                           color: colorScheme.primary,
@@ -316,9 +349,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   turns: _needleAngle / 360,
                   semanticValue: aligned
                       ? 'أنت تواجه القبلة'
-                      : 'القبلة على بعد ${toArabicIndicDigits(_qiblaOffset.abs().round())}° $direction',
+                      : unreliable
+                      ? 'البوصلة غير موثوقة؛ $offsetText'
+                      : offsetText,
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 10),
+                _AccuracyCaption(accuracy: accuracy),
+                const SizedBox(height: 14),
                 AnimatedContainer(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
@@ -388,7 +425,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'حرّك الهاتف على شكل ٨ لمعايرة البوصلة.',
+                            'حرّك الهاتف على شكل 8 لمعايرة البوصلة.',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colorScheme.onSurface,
                               height: 1.4,
@@ -404,6 +441,34 @@ class _QiblaScreenState extends State<QiblaScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+class _AccuracyCaption extends StatelessWidget {
+  const _AccuracyCaption({required this.accuracy});
+
+  final double? accuracy;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final acc = accuracy;
+    final poor = acc != null && acc > qiblaAlignmentAccuracyLimitDegrees;
+    final text = acc == null
+        ? 'دقة البوصلة: غير معروفة'
+        : poor
+        ? 'دقة البوصلة منخفضة: ±${acc.ceil()}°'
+        : 'دقة البوصلة التقريبية: ±${acc.ceil()}°';
+    return Text(
+      text,
+      key: const Key('qibla_accuracy'),
+      textAlign: TextAlign.center,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: poor ? colorScheme.error : colorScheme.onSurfaceVariant,
+        fontWeight: poor ? FontWeight.w700 : FontWeight.w500,
+      ),
     );
   }
 }

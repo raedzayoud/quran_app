@@ -180,11 +180,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 segments: const [
                   ButtonSegment(
                     value: MushafEdition.classic,
-                    label: Text('طبعة ١٤٠٥هـ'),
+                    label: Text('طبعة 1405هـ'),
                   ),
                   ButtonSegment(
                     value: MushafEdition.modern,
-                    label: Text('طبعة ١٤٢١هـ'),
+                    label: Text('طبعة 1421هـ'),
                   ),
                 ],
                 selected: {_preferences.edition},

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/utils/arabic_digits.dart';
 import '../../../../shared/widgets/status_view.dart';
 import '../../domain/entities/quran_entities.dart';
 import '../../domain/repositories/quran_repository.dart';
@@ -136,7 +135,7 @@ class _SurahTile extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  toArabicIndicDigits(surah.number),
+                  '${surah.number}',
                   style: TextStyle(
                     color: colorScheme.primary,
                     fontSize: 15,
@@ -150,7 +149,7 @@ class _SurahTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'سورة ${toArabicIndicDigits(surah.number)}',
+                      'سورة ${surah.number}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: mutedInk,
                         fontWeight: FontWeight.w600,
@@ -175,7 +174,7 @@ class _SurahTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    'آياتها ${toArabicIndicDigits(surah.ayahCount)}',
+                    'آياتها ${surah.ayahCount}',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: mutedInk,
                     ),
@@ -191,7 +190,7 @@ class _SurahTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      'الصفحة ${toArabicIndicDigits(surah.firstPage)}',
+                      'الصفحة ${surah.firstPage}',
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colorScheme.primary,
                         fontWeight: FontWeight.w600,
