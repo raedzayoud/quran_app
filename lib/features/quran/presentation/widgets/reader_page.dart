@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:quran_mushaf/quran_mushaf.dart';
 
@@ -26,38 +28,35 @@ class ReaderPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const horizontalPadding = 12.0;
-        const verticalPadding = 8.0;
-        final availableWidth = constraints.maxWidth - horizontalPadding * 2;
-        final availableHeight = constraints.maxHeight - verticalPadding * 2;
+        const horizontalMargin = 12.0;
+        const verticalMargin = 8.0;
+        final availableWidth = constraints.maxWidth - horizontalMargin * 2;
+        final availableHeight = constraints.maxHeight - verticalMargin * 2;
         if (availableWidth <= 0 || availableHeight <= 0) {
           return const SizedBox.shrink();
         }
 
         final aspect = KhattPageMetrics.pageAspectRatio;
-        final width = availableWidth < availableHeight * aspect
-            ? availableWidth
-            : availableHeight * aspect;
+        final contentWidthFactor = 1 - 2 * KhattPageMetrics.horizontalMargin;
+        final contentHeightFactor =
+            1 / aspect - 2 * KhattPageMetrics.verticalMargin;
+        final width = pageNumber <= 2
+            ? math.min(availableWidth, availableHeight * aspect)
+            : math.min(
+                availableWidth / contentWidthFactor,
+                availableHeight / contentHeightFactor,
+              );
+        final height = width / aspect;
         final highlight = highlightedAyah;
 
-        return Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: horizontalPadding,
-            vertical: verticalPadding,
-          ),
-          child: Center(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(
-                      alpha: palette.ink.computeLuminance() > 0.5 ? 0.28 : 0.14,
-                    ),
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
+        return ColoredBox(
+          color: palette.paper,
+          child: ClipRect(
+            child: OverflowBox(
+              minWidth: width,
+              maxWidth: width,
+              minHeight: height,
+              maxHeight: height,
               child: RepaintBoundary(
                 child: MushafKhattPage(
                   pageNumber: pageNumber,
