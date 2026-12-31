@@ -91,7 +91,7 @@ class _QuranBootstrapState extends State<QuranBootstrap> {
         final theme = buildAppTheme(ReaderThemeChoice.sepia);
         if (snapshot.hasError) {
           return MaterialApp(
-            title: 'المصحف',
+            title: 'تَدَبُّر',
             debugShowCheckedModeBanner: false,
             locale: appLocale,
             supportedLocales: appSupportedLocales,
@@ -102,7 +102,7 @@ class _QuranBootstrapState extends State<QuranBootstrap> {
         }
 
         return MaterialApp(
-          title: 'المصحف',
+          title: 'تَدَبُّر',
           debugShowCheckedModeBanner: false,
           locale: appLocale,
           supportedLocales: appSupportedLocales,

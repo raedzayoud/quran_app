@@ -159,7 +159,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('أهلًا بك في المصحف'), findsOneWidget);
+      expect(find.text('أهلًا بك في تَدَبُّر'), findsOneWidget);
       expect(find.text('قراءة دون اتصال'), findsOneWidget);
       expect(find.text('ابدأ القراءة'), findsOneWidget);
       expect(find.text('الرئيسية'), findsNothing);

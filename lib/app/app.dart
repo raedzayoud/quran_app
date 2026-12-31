@@ -88,7 +88,7 @@ class _QuranAppState extends State<QuranApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'المصحف',
+      title: 'تَدَبُّر',
       debugShowCheckedModeBanner: false,
       locale: appLocale,
       supportedLocales: appSupportedLocales,

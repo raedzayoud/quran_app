@@ -62,7 +62,7 @@ class WelcomeScreen extends StatelessWidget {
                   Semantics(
                     header: true,
                     child: Text(
-                      'أهلًا بك في المصحف',
+                      'أهلًا بك في تَدَبُّر',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineSmall?.copyWith(
                         fontWeight: FontWeight.w700,
